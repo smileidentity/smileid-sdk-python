@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [13.3.0] - 2026-12-01
+
 ### Added
 
 - Address verification: `address.verify` (`POST /v3/address`). The token carries the `address_verification` product claim.
@@ -87,7 +89,8 @@ First public release of the Smile ID Python server SDK.
   error the API returns.
 - Automatic token management and retries for idempotent operations.
 
-[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.2.0...HEAD
+[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.3.0...HEAD
+[13.3.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.1.0...v13.2.0
 [13.1.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v12.1.0...v13.0.0
