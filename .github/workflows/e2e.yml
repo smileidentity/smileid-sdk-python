@@ -47,3 +47,18 @@ jobs:
             echo "::error::E2E test did not report '1 passed' (skipped or failed) — check SMILE_PARTNER_ID/SMILE_API_KEY secrets."
             exit 1
           fi
+
+  # A failed nightly run opens (or comments on) an issue here and posts to
+  # #notifications. The next passing nightly run closes it. Runs on push have
+  # their own checks, so the report ignores them.
+  report:
+    needs: [e2e]
+    if: ${{ !cancelled() }}
+    permissions:
+      issues: write
+    uses: smileidentity/central-workflows/.github/workflows/scheduled-run-status.yml@1265933fb0d553909144c2f4c0a7041ea701f245 # main
+    with:
+      failed: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+      team: team:sdk
+    secrets:
+      slack-webhook-url: ${{ secrets.SDK_ALERTS_SLACK_WEBHOOK_URL }}
