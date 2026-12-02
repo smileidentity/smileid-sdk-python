@@ -658,6 +658,22 @@ def id_status(country: str, id_type: str) -> Request:
     )
 
 
+def reset_id_number_rate_limit(*, country: str, id_type: str, id_number: str) -> Request:
+    """POST /v3/services/id_number_rate_limit_reset. No product."""
+    req = Request(
+        method="POST",
+        path="/v3/services/id_number_rate_limit_reset",
+        authenticated=True,
+        idempotent=False,
+        body_kind="multipart",
+        ok_statuses=(200,),
+    )
+    _add_scalar(req, "country", country)
+    _add_scalar(req, "id_type", id_type)
+    _add_scalar(req, "id_number", id_number)
+    return req
+
+
 def _aml_request(
     path: str,
     token_product: str,

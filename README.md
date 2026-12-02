@@ -518,6 +518,17 @@ status = smile.services.id_status(country="NG", id_type="NIN")
 print(status.last_known_status, status.last_hour_success_rate)
 ```
 
+### Reset the rate limit for an ID number
+
+Clears the rate limit block on one ID number, so the next verification for it is processed normally. It succeeds whether or not the number was blocked, and it is never retried. The token carries no product claim.
+
+```python
+result = smile.services.reset_id_number_rate_limit(
+    country="NG", id_type="BVN", id_number="00000000000"
+)
+print(result.message, result.status)
+```
+
 ## Responses
 
 Submission endpoints return an `AcceptedResponse`. Use `response.is_accepted` rather than comparing the raw `status` string — the API returns both `"Accepted"` and `"accepted"` depending on the endpoint, and `is_accepted` normalizes the difference.

@@ -140,6 +140,11 @@ class IdStatusResponse(_WireModel):
     last_check_success_rate: Optional[str] = None
 
 
+class RateLimitResetResponse(_WireModel):
+    message: str
+    status: str
+
+
 class AmlUserProvidedInfo(_WireModel):
     given_names: Optional[str] = None
     last_name: Optional[str] = None

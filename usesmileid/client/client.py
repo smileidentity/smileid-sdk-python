@@ -26,6 +26,7 @@ from usesmileid.generated.models import (
     IdStatusResponse,
     JobStatus,
     OneTimeAmlResult,
+    RateLimitResetResponse,
     ReplayCallbackResponse,
     ReportUserFraudResponse,
     SmileLinkCreated,
@@ -978,6 +979,27 @@ class ServicesResource(_Resource):
             operations.id_status(country, id_type), timeout=timeout
         )
         return IdStatusResponse.model_validate(parse_success_json(response))
+
+    def reset_id_number_rate_limit(
+        self,
+        *,
+        country: str,
+        id_type: str,
+        id_number: str,
+        timeout: Optional[float] = None,
+    ) -> RateLimitResetResponse:
+        """POST /v3/services/id_number_rate_limit_reset. Token without a product.
+
+        Clears the rate limit block on one ID number. It succeeds whether or not
+        the number was blocked. It is never retried.
+        """
+        response = self._transport.send(
+            operations.reset_id_number_rate_limit(
+                country=country, id_type=id_type, id_number=id_number
+            ),
+            timeout=timeout,
+        )
+        return RateLimitResetResponse.model_validate(parse_success_json(response))
 
 
 def _selfie(value: Any, default_filename: str = "selfie.jpg") -> Any:
