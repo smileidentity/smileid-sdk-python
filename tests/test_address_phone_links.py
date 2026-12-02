@@ -652,3 +652,46 @@ def test_sync_results_expose_every_response_header(
     assert result.user_id == "user_body"
     assert result.response_signature is None
     assert result.response_timestamp is None
+
+
+def test_reset_id_number_rate_limit_golden_request(respx_mock: Any) -> None:
+    token = respx_mock.post(f"{BASE_URL}/v3/token").mock(
+        return_value=httpx.Response(200, json={"token": "tok"})
+    )
+    route = respx_mock.post(f"{BASE_URL}/v3/services/id_number_rate_limit_reset").mock(
+        return_value=httpx.Response(
+            200, json={"message": "Rate limit reset successful", "status": "OK"}
+        )
+    )
+    result = make_client().services.reset_id_number_rate_limit(
+        country="NG", id_type="BVN", id_number="00000000000"
+    )
+    assert isinstance(result, usesmileid.RateLimitResetResponse)
+    assert result.message == "Rate limit reset successful"
+    assert result.status == "OK"
+
+    # No product claim: the token request has no body.
+    assert token.calls.last.request.content == b""
+    request = route.calls.last.request
+    assert request.headers["SmileID-Token"] == "tok"
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    parts = parse_multipart(request)
+    assert part_names(parts) == ["country", "id_type", "id_number"]
+    assert [p["body"] for p in parts] == [b"NG", b"BVN", b"00000000000"]
+
+
+def test_reset_id_number_rate_limit_400_is_a_typed_error_and_not_retried(
+    respx_mock: Any, mock_token: Any
+) -> None:
+    route = respx_mock.post(f"{BASE_URL}/v3/services/id_number_rate_limit_reset").mock(
+        return_value=httpx.Response(
+            400, json={"message": '"country" is required', "status": "Bad Request"}
+        )
+    )
+    with pytest.raises(SmileIDError) as err:
+        make_client().services.reset_id_number_rate_limit(
+            country="", id_type="BVN", id_number="1"
+        )
+    assert err.value.status_code == 400
+    assert "country" in str(err.value)
+    assert route.call_count == 1

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `services.reset_id_number_rate_limit` (`POST /v3/services/id_number_rate_limit_reset`), which clears the rate limit block on one ID number and returns a `RateLimitResetResponse`. The token carries no product claim.
+
 ## [13.3.0] - 2026-12-01
 
 ### Added
