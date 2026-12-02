@@ -1,5 +1,5 @@
 {
-  "spec_tag": "v3.1215.0",
+  "spec_tag": "v3.1254.0",
   "operations": {
     "getV3Token": {
       "method": "client._transport._mint_token",
@@ -115,6 +115,10 @@
     "getIdStatus": {
       "method": "client.services.id_status",
       "path": "GET /v3/services/id_status"
+    },
+    "resetIdNumberRateLimit": {
+      "method": "client.services.reset_id_number_rate_limit",
+      "path": "POST /v3/services/id_number_rate_limit_reset"
     },
     "v3AddressVerification": {
       "method": "client.address.verify",

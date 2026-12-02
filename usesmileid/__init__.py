@@ -36,6 +36,7 @@ from usesmileid.generated.models import (
     IdStatusResponse,
     JobStatus,
     OneTimeAmlResult,
+    RateLimitResetResponse,
     ReplayCallbackResponse,
     ReportUserFraudResponse,
     SmileLinkCreated,
@@ -68,4 +69,5 @@ __all__ = [
     "SupportedIdTypesResponse",
     "SupportedDocumentsResponse",
     "IdStatusResponse",
+    "RateLimitResetResponse",
 ]
