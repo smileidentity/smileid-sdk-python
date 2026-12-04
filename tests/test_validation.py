@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import httpx
 import pytest
 
 import usesmileid
-from tests.conftest import JPEG_BYTES, LIVENESS, consent_dict, make_client
+from tests.conftest import BASE_URL, JPEG_BYTES, LIVENESS, consent_dict, make_client
 from usesmileid.helpers.user_details import normalize_user_details
 
 
@@ -210,3 +211,44 @@ def test_verify_residency_requires_visa(respx_mock: Any, mock_token: Any) -> Non
             country="NG",
             user_details={"given_names": "John", "last_name": "Doe", "email": "john@example.com"},
         )
+
+
+_AML_SYNC = {
+    "countries": ["NG"],
+    "full_name": "John Doe",
+    "user_details": {"given_names": "John", "last_name": "Doe", "email": "j@example.com"},
+    "consent": consent_dict(),
+}
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "",
+        "a" * 15,
+        "a" * 129,
+        "has space-1234567",
+        "dot.key-12345678",
+        "ключ-1234567890123",
+        "a" * 16 + "\n",
+        12345678901234567,
+    ],
+)
+def test_aml_sync_rejects_a_malformed_idempotency_key(respx_mock: Any, key: Any) -> None:
+    with pytest.raises(
+        usesmileid.errors.ValidationError,
+        match="idempotency_key must be 16 to 128 characters of A-Z, a-z, 0-9, - and _",
+    ):
+        make_client().aml.screen_sync(**_AML_SYNC, idempotency_key=key)
+    assert not respx_mock.calls
+
+
+@pytest.mark.parametrize("key", ["a" * 16, "Az09-_" * 21 + "Az", "kuda-onboarding-8f14e45f"])
+def test_aml_sync_accepts_a_well_formed_idempotency_key(
+    respx_mock: Any, mock_token: Any, key: str
+) -> None:
+    route = respx_mock.post(f"{BASE_URL}/v3/aml/sync").mock(
+        return_value=httpx.Response(200, json={"status": "clear", "message": "ok"})
+    )
+    make_client().aml.screen_sync(**_AML_SYNC, idempotency_key=key)
+    assert route.calls.last.request.headers["SmileID-Idempotency-Key"] == key
