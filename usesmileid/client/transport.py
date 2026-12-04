@@ -89,7 +89,7 @@ class Transport:
             use_enrolled_image=use_enrolled_image,
         )
         response = self._send_with_retries(token_request, timeout=timeout)
-        if response.status_code != 200:
+        if not _succeeded(token_request, response):
             raise parse_error(response)
         body = parse_success_json(response)
         token = body.get("token")
@@ -112,8 +112,9 @@ class Transport:
     ) -> httpx.Response:
         """Execute a request, minting its token first when it is authenticated.
 
-        ``use_enrolled_image`` grants the job's token a captureless Biometric
-        KYC; it is never sent in the job body.
+        ``use_enrolled_image`` grants the job's token a check against the
+        user's enrolled selfie (biometric KYC and the document verification
+        products); it is never sent in the job body.
         """
         token = (
             self._mint_token(request, timeout=timeout, use_enrolled_image=use_enrolled_image)
@@ -121,7 +122,7 @@ class Transport:
             else None
         )
         response = self._send_with_retries(request, timeout=timeout, token=token)
-        if response.status_code in request.ok_statuses:
+        if _succeeded(request, response):
             return response
         raise parse_error(response)
 
@@ -142,7 +143,7 @@ class Transport:
                     continue
                 raise ConnectionError(str(exc)) from exc
 
-            if response.status_code in request.ok_statuses:
+            if _succeeded(request, response):
                 return response
             if (
                 request.idempotent
@@ -237,6 +238,15 @@ class Transport:
 # internally today, and httpx additionally escapes filenames.
 _FILENAME_UNSAFE_RE = re.compile(r'[\r\n"\\;]')
 _MEDIA_TYPE_RE = re.compile(r"^[!#$&^_.+\-\w]+/[!#$&^_.+\-\w]+$")
+
+
+def _succeeded(request: Request, response: httpx.Response) -> bool:
+    """Any 2xx is success, as in the other SDKs. A 404 is too when the
+    operation returns a body for it (``GET /v3/status/{jobId}``)."""
+    status = response.status_code
+    if status == 404 and request.not_found_returns_body:
+        return True
+    return 200 <= status < 300
 
 
 def _job_user_id(request: Request) -> Optional[str]:

@@ -197,6 +197,41 @@ def test_replay_404_still_raises_not_found(respx_mock: Any, mock_token: Any) -> 
         client.verifications.replay("job_missing")
 
 
+@pytest.mark.parametrize("status_code", [200, 201, 202, 204, 299])
+def test_any_2xx_is_success(respx_mock: Any, mock_token: Any, status_code: int) -> None:
+    """Success is any 2xx, as in the other SDKs, not a per-operation list."""
+    respx_mock.post(f"{BASE_URL}/v3/enhanced_kyc").mock(
+        return_value=httpx.Response(
+            status_code,
+            json={"status": "accepted", "message": "ok", "job_id": "job_1", "user_id": "u"},
+        )
+    )
+    assert _verify(make_client()).job_id == "job_1"
+
+
+@pytest.mark.parametrize("status_code", [199, 300, 304])
+def test_non_2xx_outside_errors_raises(
+    respx_mock: Any, mock_token: Any, status_code: int
+) -> None:
+    respx_mock.post(f"{BASE_URL}/v3/enhanced_kyc").mock(
+        return_value=httpx.Response(status_code, json={"status": "x", "message": "y"})
+    )
+    with pytest.raises(usesmileid.errors.SmileIDError) as excinfo:
+        _verify(make_client())
+    assert excinfo.value.status_code == status_code
+
+
+def test_token_mint_accepts_any_2xx(respx_mock: Any) -> None:
+    respx_mock.post(f"{BASE_URL}/v3/token").mock(
+        return_value=httpx.Response(201, json={"token": "tok"})
+    )
+    route = respx_mock.post(f"{BASE_URL}/v3/enhanced_kyc").mock(
+        return_value=httpx.Response(202, json={"status": "accepted", "job_id": "job_1"})
+    )
+    _verify(make_client())
+    assert route.calls.last.request.headers["SmileID-Token"] == "tok"
+
+
 def test_429_rate_limit(respx_mock: Any, mock_token: Any) -> None:
     respx_mock.post(f"{BASE_URL}/v3/enhanced_kyc").mock(
         return_value=httpx.Response(

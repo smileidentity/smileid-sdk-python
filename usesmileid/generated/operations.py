@@ -35,9 +35,13 @@ class Request:
     json_parts: List[Tuple[str, str]] = field(default_factory=list)
     binary_parts: List[Tuple[str, str, bytes, str]] = field(default_factory=list)
     body_kind: str = "none"  # "multipart" | "none"
+    # Ignored: any 2xx is success. Kept only because removing a public field
+    # is a breaking change; drop it in the next major version.
     ok_statuses: Tuple[int, ...] = (200, 202)
     # The spec's x-smile-token-product: the `product` claim the token needs.
     token_product: Optional[str] = None
+    # Decode a 404 body as the result instead of raising.
+    not_found_returns_body: bool = False
 
 
 def _add_scalar(req: Request, name: str, value: object) -> None:
@@ -83,7 +87,6 @@ def token(
         authenticated=False,
         idempotent=True,
         extra_headers={"smileid-partner-id": partner_id, "smileid-api-key": api_key},
-        ok_statuses=(200,),
     )
     _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "product", product)
@@ -108,7 +111,6 @@ def _enhanced_kyc_request(
     partner_params: Optional[dict],
     metadata: Optional[list],
     user_id: Optional[str],
-    ok_statuses: Tuple[int, ...],
 ) -> Request:
     req = Request(
         method="POST",
@@ -118,7 +120,6 @@ def _enhanced_kyc_request(
         idempotent=False,
         user_id_header=user_id,
         body_kind="multipart",
-        ok_statuses=ok_statuses,
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "id_type", id_type)
@@ -161,7 +162,6 @@ def enhanced_kyc(
         partner_params=partner_params,
         metadata=metadata,
         user_id=user_id,
-        ok_statuses=(200, 202),
     )
 
 
@@ -193,7 +193,6 @@ def enhanced_kyc_sync(
         partner_params=partner_params,
         metadata=metadata,
         user_id=user_id,
-        ok_statuses=(200,),
     )
 
 
@@ -210,7 +209,6 @@ def _basic_kyc_request(
     operator: Optional[str],
     partner_params: Optional[dict],
     metadata: Optional[list],
-    ok_statuses: Tuple[int, ...],
 ) -> Request:
     req = Request(
         method="POST",
@@ -219,7 +217,6 @@ def _basic_kyc_request(
         authenticated=True,
         idempotent=False,
         body_kind="multipart",
-        ok_statuses=ok_statuses,
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "id_type", id_type)
@@ -260,7 +257,6 @@ def basic_kyc(
         operator=operator,
         partner_params=partner_params,
         metadata=metadata,
-        ok_statuses=(200, 202),
     )
 
 
@@ -290,18 +286,17 @@ def basic_kyc_sync(
         operator=operator,
         partner_params=partner_params,
         metadata=metadata,
-        ok_statuses=(200,),
     )
 
 
 def document_verification(
     *,
-    selfie_image: BinaryPart,
-    liveness_images: List[BinaryPart],
     document: BinaryPart,
     consent: dict,
     country: str,
     user_details: dict,
+    selfie_image: Optional[BinaryPart] = None,
+    liveness_images: Optional[List[BinaryPart]] = None,
     document_back: Optional[BinaryPart] = None,
     id_type: Optional[str] = None,
     callback_url: Optional[str] = None,
@@ -336,13 +331,13 @@ def document_verification(
 
 def enhanced_document_verification(
     *,
-    selfie_image: BinaryPart,
-    liveness_images: List[BinaryPart],
     document: BinaryPart,
     consent: dict,
     country: str,
     id_type: str,
     user_details: dict,
+    selfie_image: Optional[BinaryPart] = None,
+    liveness_images: Optional[List[BinaryPart]] = None,
     document_back: Optional[BinaryPart] = None,
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
@@ -371,14 +366,14 @@ def enhanced_document_verification(
 
 def residency_document_verification(
     *,
-    selfie_image: BinaryPart,
-    liveness_images: List[BinaryPart],
     document: BinaryPart,
     visa: BinaryPart,
     consent: dict,
     country: str,
     id_type: str,
     user_details: dict,
+    selfie_image: Optional[BinaryPart] = None,
+    liveness_images: Optional[List[BinaryPart]] = None,
     document_back: Optional[BinaryPart] = None,
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
@@ -560,7 +555,7 @@ def get_status(job_id: str) -> Request:
         path=f"/v3/status/{quote(job_id, safe='')}",
         authenticated=True,
         idempotent=True,
-        ok_statuses=(200, 202, 404),
+        not_found_returns_body=True,
     )
 
 
@@ -666,7 +661,6 @@ def reset_id_number_rate_limit(*, country: str, id_type: str, id_number: str) ->
         authenticated=True,
         idempotent=False,
         body_kind="multipart",
-        ok_statuses=(200,),
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "id_type", id_type)
@@ -692,7 +686,6 @@ def _aml_request(
     metadata: Optional[list],
     extra_headers: Optional[Dict[str, str]] = None,
     idempotent: bool = False,
-    ok_statuses: Tuple[int, ...] = (200, 202),
 ) -> Request:
     req = Request(
         method="POST",
@@ -702,7 +695,6 @@ def _aml_request(
         idempotent=idempotent,
         extra_headers=extra_headers or {},
         body_kind="multipart",
-        ok_statuses=ok_statuses,
     )
     _add_scalar(req, "full_name", full_name)
     _add_scalar(req, "birth_year", birth_year)
@@ -789,7 +781,6 @@ def one_time_aml_sync(
             {"SmileID-Idempotency-Key": idempotency_key} if idempotency_key else {}
         ),
         idempotent=bool(idempotency_key),
-        ok_statuses=(200,),
     )
 
 
@@ -851,7 +842,6 @@ def aml_monitoring_news(
         authenticated=True,
         idempotent=True,
         query=query,
-        ok_statuses=(200,),
     )
 
 
@@ -873,7 +863,6 @@ def _identity_check_request(
         authenticated=True,
         idempotent=False,
         body_kind="multipart",
-        ok_statuses=(202,),
     )
     _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "callback_url", callback_url)
@@ -973,7 +962,6 @@ def create_smile_link(
         authenticated=True,
         idempotent=False,
         body_kind="multipart",
-        ok_statuses=(201,),
     )
     _add_json(req, "id_types", id_types)
     _add_scalar(req, "name", name)
@@ -1010,7 +998,6 @@ def list_smile_links(
         authenticated=True,
         idempotent=True,
         query=query,
-        ok_statuses=(200,),
     )
 
 
@@ -1021,7 +1008,6 @@ def get_smile_link(ref_id: str) -> Request:
         path=f"/v3/smile_links/{quote(ref_id, safe='')}",
         authenticated=True,
         idempotent=True,
-        ok_statuses=(200,),
     )
 
 
@@ -1038,7 +1024,6 @@ def update_smile_link(
         authenticated=True,
         idempotent=True,
         body_kind="multipart",
-        ok_statuses=(200,),
     )
     _add_json(req, "id_types", id_types)
     _add_scalar(req, "is_disabled", is_disabled)
