@@ -147,7 +147,7 @@ Do the same for a 500 that has a `job_id`. A 500 with no `job_id` means the job 
 
 ### Document verification
 
-Verify a selfie against a photo of an identity document. `id_type` is optional; the document type is auto-classified when omitted.
+Verify a selfie against a photo of an identity document. `id_type` is optional; the document type is auto-classified when omitted. Send `selfie_image` and `liveness_images`, or compare the document against a user's enrolled selfie instead: set `use_enrolled_image=True` and pass the enrolled `user_id`. No selfie is sent then, and any `liveness_images` you pass are checked against the enrolled selfie. `verify_enhanced` and `verify_residency` take `use_enrolled_image` too.
 
 ```python
 accepted = smile.documents.verify(
@@ -345,7 +345,7 @@ print(result.status)  # "clear", "block", "attention" or "error"
 
 `result.job_id` and `result.user_id` are the `SmileID-Job-ID` and `User-ID` response headers. `result.response_signature` and `result.response_timestamp` are the `Response-Signature` and `Response-Timestamp` headers, for your own webhook verification code to check; each is `None` when the header is missing.
 
-`screen_sync` retries a failed request only when you pass an `idempotency_key`. Without a key a retry would start a second, billed screening.
+`screen_sync` retries a failed request only when you pass an `idempotency_key`, which must be 16 to 128 characters of `A-Z a-z 0-9 - _`. Without a key a retry would start a second, billed screening.
 
 If `screen_sync` fails with a 408, nothing was billed and the job is final in `error`, so resubmit it rather than reading its status. Pass an `idempotency_key` to make the resubmission safe to repeat. If it fails with a 500 and the error has a `job_id`, read the outcome with `smile.verifications.retrieve(err.job_id)`.
 

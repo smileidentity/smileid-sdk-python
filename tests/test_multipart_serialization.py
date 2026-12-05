@@ -135,6 +135,36 @@ def test_residency_document_verification_sends_visa(respx_mock: Any, mock_token:
     assert request.headers["SmileID-Partner-ID"] == "1234"
 
 
+@pytest.mark.parametrize(
+    ("method", "path", "extra"),
+    [
+        ("verify", "document_verification", {}),
+        ("verify_enhanced", "enhanced_document_verification", {"id_type": "PASSPORT"}),
+        ("verify_residency", "residency_document_verification", {"visa": JPEG_BYTES}),
+    ],
+)
+def test_document_verification_without_selfie_or_liveness_sends_neither(
+    respx_mock: Any, mock_token: Any, method: str, path: str, extra: dict
+) -> None:
+    """The spec makes selfie_image and liveness_images optional on every
+    document operation; the SDK leaves them out rather than rejecting the call."""
+    route = respx_mock.post(f"{BASE_URL}/v3/{path}").mock(
+        return_value=httpx.Response(202, json=ACCEPTED_LOWER)
+    )
+    accepted = getattr(make_client().documents, method)(
+        document=JPEG_BYTES,
+        consent=consent_dict(),
+        country="NG",
+        user_details=user_details_dict(),
+        **extra,
+    )
+    assert accepted.is_accepted
+    names = part_names(parse_multipart(route.calls.last.request))
+    assert "selfie_image" not in names
+    assert "liveness_images" not in names
+    assert "document" in names
+
+
 def test_document_back_png_detected(respx_mock: Any, mock_token: Any) -> None:
     route = respx_mock.post(f"{BASE_URL}/v3/document_verification").mock(
         return_value=httpx.Response(202, json=ACCEPTED_LOWER)
