@@ -355,3 +355,98 @@ def test_grant_accepts_only_a_bool(respx_mock: Any, value: Any) -> None:
     assert not respx_mock.calls
 
 
+
+
+_DOC_METHODS = [
+    ("verify", "/v3/document_verification", "document_verification", {}),
+    (
+        "verify_enhanced",
+        "/v3/enhanced_document_verification",
+        "enhanced_document_verification",
+        {"id_type": "PASSPORT"},
+    ),
+    (
+        "verify_residency",
+        "/v3/residency_document_verification",
+        "residency_document_verification",
+        {"visa": JPEG_BYTES},
+    ),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "product", "extra"), _DOC_METHODS)
+def test_document_enrolled_image_grant_is_bound_to_the_job_token(
+    respx_mock: Any, method: str, path: str, product: str, extra: Dict[str, Any]
+) -> None:
+    """With the grant the selfie is never sent, and liveness images still are."""
+    token_route = _token_route(respx_mock)
+    doc_route = _route(respx_mock, "POST", path, 202)
+    getattr(make_client().documents, method)(
+        use_enrolled_image=True,
+        user_id="user-1",
+        **_DOC_IMAGES,
+        **_person(),
+        **extra,
+    )
+    assert _token_claims(token_route.calls.last.request) == {
+        "user_id": "user-1",
+        "product": product,
+        "use_enrolled_image": "true",
+    }
+    request = doc_route.calls.last.request
+    names = [p["name"] for p in parse_multipart(request)]
+    assert "selfie_image" not in names
+    assert "use_enrolled_image" not in names
+    assert names.count("liveness_images") == len(LIVENESS)
+    assert request.headers["User-ID"] == "user-1"
+
+
+@pytest.mark.parametrize(("method", "path", "product", "extra"), _DOC_METHODS)
+def test_document_without_grant_mints_no_grant(
+    respx_mock: Any, method: str, path: str, product: str, extra: Dict[str, Any]
+) -> None:
+    token_route = _token_route(respx_mock)
+    doc_route = _route(respx_mock, "POST", path, 202)
+    getattr(make_client().documents, method)(
+        user_id="user-1", **_DOC_IMAGES, **_person(), **extra
+    )
+    assert "use_enrolled_image" not in _token_claims(token_route.calls.last.request)
+    names = [p["name"] for p in parse_multipart(doc_route.calls.last.request)]
+    assert "selfie_image" in names
+
+
+@pytest.mark.parametrize(("method", "path", "product", "extra"), _DOC_METHODS)
+@pytest.mark.parametrize(
+    ("grant", "user_id", "match"),
+    [(True, None, "user_id is required"), (True, "", "user_id is required"), ("true", "u", "bool")],
+)
+def test_document_grant_validation(
+    respx_mock: Any,
+    method: str,
+    path: str,
+    product: str,
+    extra: Dict[str, Any],
+    grant: Any,
+    user_id: Any,
+    match: str,
+) -> None:
+    with pytest.raises(usesmileid.errors.ValidationError, match=match):
+        getattr(make_client().documents, method)(
+            use_enrolled_image=grant, user_id=user_id, **_DOC_IMAGES, **_person(), **extra
+        )
+    assert not respx_mock.calls
+
+
+@pytest.mark.parametrize(("method", "path", "product", "extra"), _DOC_METHODS)
+def test_document_grant_still_checks_the_selfie_type(
+    respx_mock: Any, method: str, path: str, product: str, extra: Dict[str, Any]
+) -> None:
+    with pytest.raises(usesmileid.errors.ValidationError, match="binary input"):
+        getattr(make_client().documents, method)(
+            use_enrolled_image=True,
+            user_id="user-1",
+            **{**_DOC_IMAGES, "selfie_image": 42},
+            **_person(),
+            **extra,
+        )
+    assert not respx_mock.calls

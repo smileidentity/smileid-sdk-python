@@ -7,6 +7,7 @@ arguments.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from types import TracebackType
 from typing import Any, List, Optional, Type, TypeVar, Union
@@ -44,6 +45,8 @@ from usesmileid.helpers.user_details import UserDetails, normalize_user_details
 ConsentInput = Union[Consent, dict]
 _SyncResult = TypeVar("_SyncResult", BasicKycResult, EnhancedKycResult, OneTimeAmlResult)
 UserDetailsInput = Union[UserDetails, dict]
+# The SmileID-Idempotency-Key format the other SDKs check: 16 to 128 of A-Z a-z 0-9 - _.
+_IDEMPOTENCY_KEY_RE = re.compile(r"[A-Za-z0-9_-]{16,128}")
 
 
 def _consent_dict(consent: ConsentInput) -> dict:
@@ -258,12 +261,13 @@ class DocumentsResource(_Resource):
     def verify(
         self,
         *,
-        selfie_image: Any,
-        liveness_images: Any,
         document: Any,
         consent: ConsentInput,
         country: str,
         user_details: UserDetailsInput,
+        selfie_image: Any = None,
+        liveness_images: Any = None,
+        use_enrolled_image: bool = False,
         document_back: Any = None,
         id_type: Optional[str] = None,
         callback_url: Optional[str] = None,
@@ -272,9 +276,17 @@ class DocumentsResource(_Resource):
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
-        """POST /v3/document_verification."""
+        """POST /v3/document_verification.
+
+        With ``use_enrolled_image=True`` the document is compared against
+        ``user_id``'s enrolled selfie: the grant is bound into this job's token,
+        which names ``user_id``, no ``selfie_image`` is sent, and any
+        ``liveness_images`` are checked against the enrolled selfie. Without
+        the grant the server rejects the job unless both images are sent.
+        """
+        _check_enrolled_image_grant(use_enrolled_image, user_id)
         request = operations.document_verification(
-            selfie_image=_selfie(selfie_image),
+            selfie_image=_unless_granted(use_enrolled_image, _selfie(selfie_image)),
             liveness_images=_liveness(liveness_images),
             document=_document(document, "document.jpg"),
             document_back=_document(document_back, "document_back.jpg"),
@@ -287,19 +299,22 @@ class DocumentsResource(_Resource):
             metadata=metadata,
             user_id=user_id,
         )
-        response = self._transport.send(request, timeout=timeout)
+        response = self._transport.send(
+            request, timeout=timeout, use_enrolled_image=use_enrolled_image
+        )
         return AcceptedResponse.model_validate(parse_success_json(response))
 
     def verify_enhanced(
         self,
         *,
-        selfie_image: Any,
-        liveness_images: Any,
         document: Any,
         consent: ConsentInput,
         country: str,
         id_type: str,
         user_details: UserDetailsInput,
+        selfie_image: Any = None,
+        liveness_images: Any = None,
+        use_enrolled_image: bool = False,
         document_back: Any = None,
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
@@ -307,11 +322,19 @@ class DocumentsResource(_Resource):
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
-        """POST /v3/enhanced_document_verification. id_type required."""
+        """POST /v3/enhanced_document_verification. id_type required.
+
+        With ``use_enrolled_image=True`` the document is compared against
+        ``user_id``'s enrolled selfie: the grant is bound into this job's token,
+        which names ``user_id``, no ``selfie_image`` is sent, and any
+        ``liveness_images`` are checked against the enrolled selfie. Without
+        the grant the server rejects the job unless both images are sent.
+        """
         if not id_type:
             raise ValidationError("id_type is required for verify_enhanced")
+        _check_enrolled_image_grant(use_enrolled_image, user_id)
         request = operations.enhanced_document_verification(
-            selfie_image=_selfie(selfie_image),
+            selfie_image=_unless_granted(use_enrolled_image, _selfie(selfie_image)),
             liveness_images=_liveness(liveness_images),
             document=_document(document, "document.jpg"),
             document_back=_document(document_back, "document_back.jpg"),
@@ -324,20 +347,23 @@ class DocumentsResource(_Resource):
             metadata=metadata,
             user_id=user_id,
         )
-        response = self._transport.send(request, timeout=timeout)
+        response = self._transport.send(
+            request, timeout=timeout, use_enrolled_image=use_enrolled_image
+        )
         return AcceptedResponse.model_validate(parse_success_json(response))
 
 
     def verify_residency(
         self,
         *,
-        selfie_image: Any,
-        liveness_images: Any,
         document: Any,
         visa: Any,
         consent: ConsentInput,
         country: str,
         user_details: UserDetailsInput,
+        selfie_image: Any = None,
+        liveness_images: Any = None,
+        use_enrolled_image: bool = False,
         document_back: Any = None,
         id_type: str = "PASSPORT",
         callback_url: Optional[str] = None,
@@ -347,14 +373,22 @@ class DocumentsResource(_Resource):
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/residency_document_verification. The document must be a
-        passport and the visa image is required."""
+        passport and the visa image is required.
+
+        With ``use_enrolled_image=True`` the document is compared against
+        ``user_id``'s enrolled selfie: the grant is bound into this job's token,
+        which names ``user_id``, no ``selfie_image`` is sent, and any
+        ``liveness_images`` are checked against the enrolled selfie. Without
+        the grant the server rejects the job unless both images are sent.
+        """
         id_type = id_type or "PASSPORT"
         if id_type != "PASSPORT":
             raise ValidationError("id_type must be PASSPORT for verify_residency")
         if visa is None:
             raise ValidationError("visa is required for verify_residency")
+        _check_enrolled_image_grant(use_enrolled_image, user_id)
         request = operations.residency_document_verification(
-            selfie_image=_selfie(selfie_image),
+            selfie_image=_unless_granted(use_enrolled_image, _selfie(selfie_image)),
             liveness_images=_liveness(liveness_images),
             document=_document(document, "document.jpg"),
             document_back=_document(document_back, "document_back.jpg"),
@@ -368,7 +402,9 @@ class DocumentsResource(_Resource):
             metadata=metadata,
             user_id=user_id,
         )
-        response = self._transport.send(request, timeout=timeout)
+        response = self._transport.send(
+            request, timeout=timeout, use_enrolled_image=use_enrolled_image
+        )
         return AcceptedResponse.model_validate(parse_success_json(response))
 
 
@@ -397,12 +433,8 @@ class BiometricKycResource(_Resource):
         enrolled selfie, so the selfie and liveness images may be omitted. The
         grant is bound into this job's token, which names ``user_id``.
         """
-        if not isinstance(use_enrolled_image, bool):
-            raise ValidationError("use_enrolled_image must be a bool")
-        if use_enrolled_image:
-            if not user_id:
-                raise ValidationError("user_id is required when use_enrolled_image is true")
-        elif selfie_image is None or liveness_images is None:
+        _check_enrolled_image_grant(use_enrolled_image, user_id)
+        if not use_enrolled_image and (selfie_image is None or liveness_images is None):
             raise ValidationError(
                 "selfie_image and liveness_images are required "
                 "unless use_enrolled_image is true"
@@ -594,6 +626,12 @@ class AmlResource(_Resource):
         and ``Response-Timestamp`` headers for your own webhook verification
         code to check.
         """
+        if idempotency_key is not None and not (
+            isinstance(idempotency_key, str) and _IDEMPOTENCY_KEY_RE.fullmatch(idempotency_key)
+        ):
+            raise ValidationError(
+                "idempotency_key must be 16 to 128 characters of A-Z, a-z, 0-9, - and _"
+            )
         request = operations.one_time_aml_sync(
             countries=countries,
             full_name=full_name,
@@ -1000,6 +1038,19 @@ class ServicesResource(_Resource):
             timeout=timeout,
         )
         return RateLimitResetResponse.model_validate(parse_success_json(response))
+
+
+def _check_enrolled_image_grant(use_enrolled_image: Any, user_id: Optional[str]) -> None:
+    """The use_enrolled_image grant is a bool and names the job's user."""
+    if not isinstance(use_enrolled_image, bool):
+        raise ValidationError("use_enrolled_image must be a bool")
+    if use_enrolled_image and not user_id:
+        raise ValidationError("user_id is required when use_enrolled_image is true")
+
+
+def _unless_granted(use_enrolled_image: bool, selfie: Any) -> Any:
+    """With the grant the server ignores a selfie, so it is checked but not sent."""
+    return None if use_enrolled_image else selfie
 
 
 def _selfie(value: Any, default_filename: str = "selfie.jpg") -> Any:

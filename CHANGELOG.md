@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `use_enrolled_image` on `documents.verify`, `documents.verify_enhanced` and `documents.verify_residency`, as on `biometric_kyc.verify`. With `use_enrolled_image=True` and the enrolled `user_id`, the grant is bound into the job's token and the document is compared against the user's enrolled selfie. No `selfie_image` is sent, and any `liveness_images` are checked against the enrolled selfie. A missing or empty `user_id` raises `ValidationError`.
+
+### Changed
+
+- `documents.verify`, `documents.verify_enhanced` and `documents.verify_residency` no longer require `selfie_image` and `liveness_images`, which the spec marks optional, and send neither part when they are omitted. The server still rejects a job without them unless its token grants `use_enrolled_image`. The request builders in `usesmileid.generated.operations` take both as optional too.
+- `aml.screen_sync` checks `idempotency_key` before sending anything, as the other Smile ID SDKs do: a key that is not 16 to 128 characters of `A-Z a-z 0-9 - _` raises `ValidationError`. An empty string is now rejected too, rather than treated as no key: pass `None` to send no key.
+- Any 2xx response is a success, as in the other Smile ID SDKs, instead of a list of status codes per operation. `Request.ok_statuses` is now ignored and will be removed in the next major version. A 404 from `verifications.retrieve` still returns a `not_found` `JobStatus`, now through `Request.not_found_returns_body`.
+
 ## [13.4.0] - 2026-12-02
 
 ### Added
