@@ -18,6 +18,7 @@ from tests.conftest import (
     parse_multipart,
     user_details_dict,
 )
+from usesmileid.errors import ValidationError
 from usesmileid.generated import operations
 
 ACCEPTED = {"status": "Accepted", "job_id": "job_x", "user_id": "user_x"}
@@ -398,7 +399,11 @@ def test_document_enrolled_image_grant_is_bound_to_the_job_token(
     assert "selfie_image" not in names
     assert "use_enrolled_image" not in names
     assert names.count("liveness_images") == len(LIVENESS)
-    assert request.headers["User-ID"] == "user-1"
+    assert "User-ID" not in request.headers
+    assert "SmileID-Partner-ID" not in request.headers
+    assert dict(
+        (p["name"], p["body"]) for p in parse_multipart(request) if p["name"] == "user_id"
+    ) == {"user_id": b"user-1"}
 
 
 @pytest.mark.parametrize(("method", "path", "product", "extra"), _DOC_METHODS)
@@ -450,3 +455,121 @@ def test_document_grant_still_checks_the_selfie_type(
             **extra,
         )
     assert not respx_mock.calls
+
+
+# -- allow_new_enroll: a token grant, never a job body field ------------------
+
+
+def _enroll(client: usesmileid.Client, **kwargs: Any) -> Any:
+    return client.biometric.enroll(**_SELFIE, **_person(), **kwargs)
+
+
+def _compare(client: usesmileid.Client, **kwargs: Any) -> Any:
+    return client.biometric.compare(
+        selfie_image=JPEG_BYTES,
+        comparison_image=JPEG_BYTES,
+        comparison_image_type="id_card",
+        **_person(),
+        **kwargs,
+    )
+
+
+_GRANT_CALLS = [
+    pytest.param(_enroll, "/v3/registration", "smart_selfie_registration", id="enroll"),
+    pytest.param(_compare, "/v3/compare", "smart_selfie_compare", id="compare"),
+]
+
+
+@pytest.mark.parametrize(("call", "path", "product"), _GRANT_CALLS)
+def test_allow_new_enroll_is_bound_to_the_token_not_the_body(
+    respx_mock: Any, call: Any, path: str, product: str
+) -> None:
+    token_route = _token_route(respx_mock)
+    job_route = _route(respx_mock, "POST", path, 202)
+    call(make_client(), allow_new_enroll=True, user_id="user-1")
+    assert _token_claims(token_route.calls.last.request) == {
+        "user_id": "user-1",
+        "product": product,
+        "allow_new_enroll": "true",
+    }
+    request = job_route.calls.last.request
+    names = [p["name"] for p in parse_multipart(request)]
+    assert "allow_new_enroll" not in names
+    assert names.count("user_id") == 1
+    assert "User-ID" not in request.headers
+
+
+@pytest.mark.parametrize("value", [None, False])
+@pytest.mark.parametrize(("call", "path", "product"), _GRANT_CALLS)
+def test_allow_new_enroll_off_mints_no_grant(
+    respx_mock: Any, call: Any, path: str, product: str, value: Any
+) -> None:
+    token_route = _token_route(respx_mock)
+    job_route = _route(respx_mock, "POST", path, 202)
+    call(make_client(), allow_new_enroll=value, user_id="user-1")
+    assert _token_claims(token_route.calls.last.request) == {
+        "user_id": "user-1",
+        "product": product,
+    }
+    assert "allow_new_enroll" not in [
+        p["name"] for p in parse_multipart(job_route.calls.last.request)
+    ]
+
+
+@pytest.mark.parametrize("user_id", [None, "", "  "])
+@pytest.mark.parametrize(("call", "path", "product"), _GRANT_CALLS)
+def test_allow_new_enroll_requires_user_id(
+    respx_mock: Any, call: Any, path: str, product: str, user_id: Any
+) -> None:
+    token_route = _token_route(respx_mock)
+    with pytest.raises(ValidationError, match="user_id is required"):
+        call(make_client(), allow_new_enroll=True, user_id=user_id)
+    assert token_route.call_count == 0
+
+
+@pytest.mark.parametrize("value", ["false", "true", 1, 0])
+@pytest.mark.parametrize(("call", "path", "product"), _GRANT_CALLS)
+def test_allow_new_enroll_must_be_a_bool(
+    respx_mock: Any, call: Any, path: str, product: str, value: Any
+) -> None:
+    token_route = _token_route(respx_mock)
+    with pytest.raises(ValidationError, match="must be true or false"):
+        call(make_client(), allow_new_enroll=value, user_id="user-1")
+    assert token_route.call_count == 0
+
+
+def test_both_grants_on_one_token_are_refused(respx_mock: Any) -> None:
+    token_route = _token_route(respx_mock)
+    request = operations.biometric_kyc(
+        consent=consent_dict(),
+        country="NG",
+        id_type="NIN",
+        id_number="12345678901",
+        user_details=user_details_dict(),
+        user_id="user-1",
+    )
+    transport = make_client()._transport
+    with pytest.raises(
+        ValidationError,
+        match="use_enrolled_image and allow_new_enroll cannot both be true",
+    ):
+        transport.send(request, use_enrolled_image=True, allow_new_enroll=True)
+    assert token_route.call_count == 0
+
+
+def test_allow_new_enroll_builders_never_send_it_in_the_body() -> None:
+    kwargs: Dict[str, Any] = {
+        "selfie_image": ("s.jpg", b"x", "image/jpeg"),
+        "consent": {},
+        "user_details": {},
+        "allow_new_enroll": True,
+        "user_id": "user-1",
+    }
+    registration = operations.registration(liveness_images=[], **kwargs)
+    compare = operations.compare(
+        comparison_image=("c.jpg", b"x", "image/jpeg"), comparison_image_type="id_card", **kwargs
+    )
+    for request in (registration, compare):
+        assert ("allow_new_enroll", "true") not in request.text_parts
+        assert ("user_id", "user-1") in request.text_parts
+        assert request.user_id_header is None

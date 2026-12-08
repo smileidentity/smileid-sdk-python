@@ -194,3 +194,11 @@ def test_replay_and_fraud_response_parsing(respx_mock: Any, mock_token: Any) -> 
     )
     assert cleared.status == "accepted"
     assert cleared.user_id == "user-123"
+
+
+def test_job_status_keeps_created_at() -> None:
+    status = JobStatus.model_validate(
+        {"status": "clear", "job_id": "job_1", "created_at": "2026-07-07T12:34:56.000Z"}
+    )
+    assert status.created_at == "2026-07-07T12:34:56.000Z"
+    assert JobStatus.model_validate({"status": "clear"}).created_at is None

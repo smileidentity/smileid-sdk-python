@@ -475,20 +475,27 @@ class BiometricResource(_Resource):
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
-        """POST /v3/registration."""
+        """POST /v3/registration.
+
+        ``allow_new_enroll=True`` lets a passing job replace an enrolled user's
+        selfie. It needs ``user_id`` and is bound into this job's token, never
+        sent in the body.
+        """
+        _check_allow_new_enroll(allow_new_enroll, user_id)
         request = operations.registration(
             selfie_image=_selfie(selfie_image),
             liveness_images=_liveness(liveness_images),
             consent=_consent_dict(consent),
             user_details=normalize_user_details(user_details),
-            allow_new_enroll=allow_new_enroll,
             callback_url=self._callback(callback_url),
             sandbox_result=sandbox_result,
             partner_params=partner_params,
             metadata=metadata,
             user_id=user_id,
         )
-        response = self._transport.send(request, timeout=timeout)
+        response = self._transport.send(
+            request, timeout=timeout, allow_new_enroll=allow_new_enroll is True
+        )
         return AcceptedResponse.model_validate(parse_success_json(response))
 
     def authenticate(
@@ -539,7 +546,12 @@ class BiometricResource(_Resource):
         metadata: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
-        """POST /v3/compare."""
+        """POST /v3/compare.
+
+        As with ``biometric.enroll``, ``allow_new_enroll=True`` needs
+        ``user_id`` and is bound into this job's token.
+        """
+        _check_allow_new_enroll(allow_new_enroll, user_id)
         request = operations.compare(
             selfie_image=_selfie(selfie_image),
             comparison_image=_selfie(comparison_image, "comparison.jpg"),
@@ -547,14 +559,15 @@ class BiometricResource(_Resource):
             consent=_consent_dict(consent),
             user_details=normalize_user_details(user_details),
             liveness_images=_liveness(liveness_images),
-            allow_new_enroll=allow_new_enroll,
             user_id=user_id,
             callback_url=self._callback(callback_url),
             sandbox_result=sandbox_result,
             partner_params=partner_params,
             metadata=metadata,
         )
-        response = self._transport.send(request, timeout=timeout)
+        response = self._transport.send(
+            request, timeout=timeout, allow_new_enroll=allow_new_enroll is True
+        )
         return AcceptedResponse.model_validate(parse_success_json(response))
 
 
@@ -1010,11 +1023,22 @@ class ServicesResource(_Resource):
         return SupportedDocumentsResponse.model_validate(parse_success_json(response))
 
     def id_status(
-        self, *, country: str, id_type: str, timeout: Optional[float] = None
+        self,
+        *,
+        country: str,
+        id_type: str,
+        sandbox_status: Optional[str] = None,
+        timeout: Optional[float] = None,
     ) -> IdStatusResponse:
-        """GET /v3/services/id_status. Token required."""
+        """GET /v3/services/id_status. Token required.
+
+        ``sandbox_status`` is sandbox only: it fakes the provider's state
+        (``online``, the default, ``interruption``, ``offline`` or ``no_data``,
+        a 400 no-data error). Production ignores it but still rejects a value
+        not on that list.
+        """
         response = self._transport.send(
-            operations.id_status(country, id_type), timeout=timeout
+            operations.id_status(country, id_type, sandbox_status), timeout=timeout
         )
         return IdStatusResponse.model_validate(parse_success_json(response))
 
@@ -1046,6 +1070,14 @@ def _check_enrolled_image_grant(use_enrolled_image: Any, user_id: Optional[str])
         raise ValidationError("use_enrolled_image must be a bool")
     if use_enrolled_image and not user_id:
         raise ValidationError("user_id is required when use_enrolled_image is true")
+
+
+def _check_allow_new_enroll(allow_new_enroll: Any, user_id: Optional[str]) -> None:
+    """allow_new_enroll is a token grant: a bool or None, and it names a user."""
+    if allow_new_enroll is not None and not isinstance(allow_new_enroll, bool):
+        raise ValidationError("allow_new_enroll must be true or false")
+    if allow_new_enroll and not (user_id and user_id.strip()):
+        raise ValidationError("user_id is required when allow_new_enroll is true")
 
 
 def _unless_granted(use_enrolled_image: bool, selfie: Any) -> Any:
