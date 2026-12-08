@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [13.5.0] - 2026-12-08
+
 ### Added
 
 - `use_enrolled_image` on `documents.verify`, `documents.verify_enhanced` and `documents.verify_residency`, as on `biometric_kyc.verify`. With `use_enrolled_image=True` and the enrolled `user_id`, the grant is bound into the job's token and the document is compared against the user's enrolled selfie. No `selfie_image` is sent, and any `liveness_images` are checked against the enrolled selfie. A missing or empty `user_id` raises `ValidationError`.
@@ -105,7 +107,8 @@ First public release of the Smile ID Python server SDK.
   error the API returns.
 - Automatic token management and retries for idempotent operations.
 
-[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.4.0...HEAD
+[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.5.0...HEAD
+[13.5.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.1.0...v13.2.0
