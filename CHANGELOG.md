@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [13.5.0] - 2026-12-08
+
 ### Added
 
 - `JobStatus.created_at`, from the `created_at` field that `GET /v3/status/{job_id}` always returns: when the API generated the status response.
@@ -111,7 +113,8 @@ First public release of the Smile ID Python server SDK.
   error the API returns.
 - Automatic token management and retries for idempotent operations.
 
-[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.4.0...HEAD
+[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.5.0...HEAD
+[13.5.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.1.0...v13.2.0
