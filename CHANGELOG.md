@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `EnhancedKycResult.id_fields` and `EnhancedKycResult.user_provided_info` are now typed (`EnhancedKycIdFields`, `EnhancedKycAddress` and `EnhancedKycUserProvidedInfo`), as in spec v3.1271.0. They were in `model_extra` before.
 - `use_enrolled_image` on `documents.verify`, `documents.verify_enhanced` and `documents.verify_residency`, as on `biometric_kyc.verify`. With `use_enrolled_image=True` and the enrolled `user_id`, the grant is bound into the job's token and the document is compared against the user's enrolled selfie. No `selfie_image` is sent, and any `liveness_images` are checked against the enrolled selfie. A missing or empty `user_id` raises `ValidationError`.
 
 ### Changed

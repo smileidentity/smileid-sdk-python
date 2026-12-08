@@ -1,5 +1,5 @@
 {
-  "spec_tag": "v3.1254.0",
+  "spec_tag": "v3.1271.0",
   "operations": {
     "getV3Token": {
       "method": "client._transport._mint_token",

@@ -959,6 +959,65 @@ def test_enhanced_kyc_sync_parses_the_result(respx_mock: Any, mock_token: Any) -
     assert result.model_extra == {"id_info": {"full_name": "Yusuf Bala Amberford"}}
 
 
+def test_enhanced_kyc_sync_parses_id_fields_and_user_provided_info(
+    respx_mock: Any, mock_token: Any
+) -> None:
+    body = {
+        "status": "clear",
+        "message": "Verified",
+        "reason": None,
+        "created_at": "2026-03-10T12:00:00.000Z",
+        "completed_at": "2026-03-10T12:00:04.000Z",
+        "product": "enhanced_kyc",
+        "id_fields": {
+            "first_name": "John",
+            "other_names": "Kola",
+            "last_name": "Doe",
+            "full_name": "John Kola Doe",
+            "id_number": "00000000000",
+            "date_of_birth": "1990-01-01",
+            "gender": "M",
+            "is_deceased": False,
+            "address_unparsed": "1 Example Road, Lagos",
+            "marital_status": None,
+            "address": {
+                "address_line_1": "1 Example Road",
+                "address_line_2": None,
+                "locality": "Lagos",
+                "country": "NG",
+            },
+        },
+        "user_provided_info": {
+            "given_names": "John",
+            "last_name": "Doe",
+            "email": None,
+            "phone_number": "+2348012345678",
+            "id_number": "00000000000",
+        },
+    }
+    respx_mock.post(f"{BASE_URL}/v3/enhanced_kyc/sync").mock(
+        return_value=httpx.Response(200, json=body)
+    )
+    result = make_client().enhanced_kyc.verify_sync(**BASIC_KYC_KWARGS)
+
+    assert result.id_fields is not None
+    assert result.id_fields.full_name == "John Kola Doe"
+    assert result.id_fields.is_deceased is False
+    assert result.id_fields.date_of_birth == "1990-01-01"
+    assert result.id_fields.marital_status is None
+    assert result.id_fields.address is not None
+    assert result.id_fields.address.address_line_1 == "1 Example Road"
+    assert result.id_fields.address.address_line_2 is None
+    assert result.id_fields.address.locality == "Lagos"
+    assert result.id_fields.address.country == "NG"
+    assert result.user_provided_info is not None
+    assert result.user_provided_info.given_names == "John"
+    assert result.user_provided_info.email is None
+    assert result.user_provided_info.phone_number == "+2348012345678"
+    assert result.user_provided_info.id_number == "00000000000"
+    assert result.model_extra == {}
+
+
 @pytest.mark.parametrize("blank", [None, "   "], ids=["absent", "blank"])
 def test_enhanced_kyc_sync_ids_fall_back_to_the_body(
     respx_mock: Any, mock_token: Any, blank: Any
