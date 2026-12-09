@@ -60,8 +60,9 @@ def test_enhanced_kyc_multipart_shape(respx_mock: Any, mock_token: Any) -> None:
     assert by_name["consent"]["content_type"] == "application/json"
     assert json.loads(by_name["consent"]["body"]) == consent_dict()
 
-    # user_id routes to the User-ID header, not the body; no Partner-ID header.
-    assert request.headers["User-ID"] == "user_01h8x9y2z3a4b5c6d7e8f9g0h1"
+    # user_id goes in the body, not the legacy User-ID header; no Partner-ID header.
+    assert by_name["user_id"]["body"] == b"user_01h8x9y2z3a4b5c6d7e8f9g0h1"
+    assert "User-ID" not in request.headers
     assert "SmileID-Partner-ID" not in request.headers
     assert request.headers["SmileID-Token"]  # injected
 
@@ -105,8 +106,8 @@ def test_document_verification_repeated_liveness_and_partner_id(
     document = next(p for p in parts if p["name"] == "document")
     assert document["content_type"] == "image/jpeg"
 
-    # Partner-ID header required on this endpoint.
-    assert request.headers["SmileID-Partner-ID"] == "1234"
+    # The token names the partner, so no Partner-ID header.
+    assert "SmileID-Partner-ID" not in request.headers
 
 
 def test_residency_document_verification_sends_visa(respx_mock: Any, mock_token: Any) -> None:
@@ -132,7 +133,7 @@ def test_residency_document_verification_sends_visa(respx_mock: Any, mock_token:
     assert by_name["visa"]["content_type"] == "image/png"
     assert by_name["visa"]["filename"] == "visa.jpg"
     assert part_names(parts).count("liveness_images") == 6
-    assert request.headers["SmileID-Partner-ID"] == "1234"
+    assert "SmileID-Partner-ID" not in request.headers
 
 
 @pytest.mark.parametrize(
@@ -876,6 +877,7 @@ def test_enhanced_kyc_sync_golden_request(respx_mock: Any, mock_token: Any) -> N
         "country",
         "id_type",
         "id_number",
+        "user_id",
         "bank_code",
         "operator",
         "user_details",
@@ -883,7 +885,7 @@ def test_enhanced_kyc_sync_golden_request(respx_mock: Any, mock_token: Any) -> N
         "partner_params",
         "metadata",
     ]
-    for name in ("country", "id_type", "id_number", "bank_code", "operator"):
+    for name in ("country", "id_type", "id_number", "user_id", "bank_code", "operator"):
         assert by_name[name]["content_type"] is None
         assert by_name[name]["filename"] is None
     assert by_name["country"]["body"] == b"NG"
@@ -899,8 +901,9 @@ def test_enhanced_kyc_sync_golden_request(respx_mock: Any, mock_token: Any) -> N
     assert json.loads(by_name["partner_params"]["body"]) == {"order_id": "ORD-1"}
     assert json.loads(by_name["metadata"]["body"]) == [{"name": "k", "value": "v"}]
 
-    # user_id goes in the User-ID header, as on the async call; no Partner-ID.
-    assert request.headers["User-ID"] == "user_01h8x9y2z3a4b5c6d7e8f9g0h1"
+    # user_id goes in the body, as on the async call; no User-ID or Partner-ID.
+    assert by_name["user_id"]["body"] == b"user_01h8x9y2z3a4b5c6d7e8f9g0h1"
+    assert "User-ID" not in request.headers
     assert "SmileID-Partner-ID" not in request.headers
     assert "SmileID-Idempotency-Key" not in request.headers
     assert request.headers["SmileID-Token"]
@@ -1110,3 +1113,20 @@ def test_enhanced_kyc_sync_rejects_invalid_input_before_sending(
             **BASIC_KYC_KWARGS, callback_url="http://example.com/callback"
         )
     assert route.call_count == 0
+
+
+def test_id_status_sends_sandbox_status_only_when_given(
+    respx_mock: Any, mock_token: Any
+) -> None:
+    route = respx_mock.get(f"{BASE_URL}/v3/services/id_status").mock(
+        return_value=httpx.Response(200, json={})
+    )
+    client = make_client()
+    client.services.id_status(country="NG", id_type="BVN", sandbox_status="offline")
+    assert dict(route.calls.last.request.url.params) == {
+        "country": "NG",
+        "id_type": "BVN",
+        "sandbox_status": "offline",
+    }
+    client.services.id_status(country="NG", id_type="BVN")
+    assert dict(route.calls.last.request.url.params) == {"country": "NG", "id_type": "BVN"}

@@ -50,6 +50,8 @@ class JobStatus(_WireModel):
     job_id: Optional[str] = None
     user_id: Optional[str] = None
     message: Optional[str] = None
+    # When the API generated this response, as an ISO 8601 string.
+    created_at: Optional[str] = None
 
     @property
     def is_complete(self) -> bool:

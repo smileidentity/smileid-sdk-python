@@ -79,6 +79,7 @@ def token(
     user_id: Optional[str] = None,
     product: Optional[str] = None,
     use_enrolled_image: bool = False,
+    allow_new_enroll: bool = False,
 ) -> Request:
     """POST /v3/token — internal. Lowercase headers; claims to bind in the body."""
     req = Request(
@@ -92,6 +93,8 @@ def token(
     _add_scalar(req, "product", product)
     if use_enrolled_image:
         _add_scalar(req, "use_enrolled_image", True)
+    if allow_new_enroll:
+        _add_scalar(req, "allow_new_enroll", True)
     if req.text_parts:
         req.body_kind = "multipart"
     return req
@@ -118,12 +121,12 @@ def _enhanced_kyc_request(
         token_product="enhanced_kyc",
         authenticated=True,
         idempotent=False,
-        user_id_header=user_id,
         body_kind="multipart",
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "id_type", id_type)
     _add_scalar(req, "id_number", id_number)
+    _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "callback_url", callback_url)
     _add_scalar(req, "bank_code", bank_code)
     _add_scalar(req, "operator", operator)
@@ -148,7 +151,7 @@ def enhanced_kyc(
     metadata: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
-    """POST /v3/enhanced_kyc. No Partner-ID header; user_id in header."""
+    """POST /v3/enhanced_kyc. No Partner-ID header; user_id in BODY."""
     return _enhanced_kyc_request(
         "/v3/enhanced_kyc",
         country=country,
@@ -304,19 +307,18 @@ def document_verification(
     metadata: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
-    """POST /v3/document_verification. Partner-ID header required."""
+    """POST /v3/document_verification. user_id in BODY."""
     req = Request(
         method="POST",
         path="/v3/document_verification",
         token_product="document_verification",
         authenticated=True,
         idempotent=False,
-        needs_partner_id_header=True,
-        user_id_header=user_id,
         body_kind="multipart",
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "id_type", id_type)
+    _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "callback_url", callback_url)
     _add_binary(req, "selfie_image", selfie_image)
     _add_binary_array(req, "liveness_images", liveness_images)
@@ -416,20 +418,19 @@ def biometric_kyc(
     metadata: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
-    """POST /v3/biometric_kyc. Partner-ID header required."""
+    """POST /v3/biometric_kyc. user_id in BODY."""
     req = Request(
         method="POST",
         path="/v3/biometric_kyc",
         token_product="biometric_kyc",
         authenticated=True,
         idempotent=False,
-        needs_partner_id_header=True,
-        user_id_header=user_id,
         body_kind="multipart",
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "id_type", id_type)
     _add_scalar(req, "id_number", id_number)
+    _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "callback_url", callback_url)
     _add_scalar(req, "sandbox_result", sandbox_result)
     _add_binary(req, "selfie_image", selfie_image)
@@ -454,17 +455,20 @@ def registration(
     metadata: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
-    """POST /v3/registration. No Partner-ID header; user_id in header."""
+    """POST /v3/registration. user_id in BODY.
+
+    ``allow_new_enroll`` is accepted for compatibility but never sent in the
+    body: the API reads it only from the token request.
+    """
     req = Request(
         method="POST",
         path="/v3/registration",
         token_product="smart_selfie_registration",
         authenticated=True,
         idempotent=False,
-        user_id_header=user_id,
         body_kind="multipart",
     )
-    _add_scalar(req, "allow_new_enroll", allow_new_enroll)
+    _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "callback_url", callback_url)
     _add_scalar(req, "sandbox_result", sandbox_result)
     _add_binary(req, "selfie_image", selfie_image)
@@ -524,7 +528,11 @@ def compare(
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
 ) -> Request:
-    """POST /v3/compare. user_id optional in BODY."""
+    """POST /v3/compare. user_id optional in BODY.
+
+    ``allow_new_enroll`` is accepted for compatibility but never sent in the
+    body: the API reads it only from the token request.
+    """
     req = Request(
         method="POST",
         path="/v3/compare",
@@ -534,7 +542,6 @@ def compare(
         body_kind="multipart",
     )
     _add_scalar(req, "comparison_image_type", comparison_image_type)
-    _add_scalar(req, "allow_new_enroll", allow_new_enroll)
     _add_scalar(req, "user_id", user_id)
     _add_scalar(req, "callback_url", callback_url)
     _add_scalar(req, "sandbox_result", sandbox_result)
@@ -642,14 +649,19 @@ def supported_documents(
     )
 
 
-def id_status(country: str, id_type: str) -> Request:
+def id_status(
+    country: str, id_type: str, sandbox_status: Optional[str] = None
+) -> Request:
     """GET /v3/services/id_status. Token required."""
+    query = {"country": country, "id_type": id_type}
+    if sandbox_status is not None:
+        query["sandbox_status"] = sandbox_status
     return Request(
         method="GET",
         path="/v3/services/id_status",
         authenticated=True,
         idempotent=True,
-        query={"country": country, "id_type": id_type},
+        query=query,
     )
 
 

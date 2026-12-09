@@ -290,6 +290,8 @@ accepted = smile.biometric.enroll(
 )
 ```
 
+To let a passing job replace the selfie of a user who is already enrolled, pass `allow_new_enroll=True` and that user's `user_id`. `biometric.compare` takes the same option. The SDK sends it on the token request, the only place the API accepts it.
+
 ### Biometric authentication
 
 Authenticate a previously enrolled user against a fresh selfie and liveness capture.
@@ -516,6 +518,10 @@ for entry in documents.valid_documents:
 ```python
 status = smile.services.id_status(country="NG", id_type="NIN")
 print(status.last_known_status, status.last_hour_success_rate)
+
+# Sandbox only: fake the provider's state to test how your flow handles it.
+# One of online (the default), interruption, offline or no_data (a 400 error).
+smile.services.id_status(country="NG", id_type="NIN", sandbox_status="offline")
 ```
 
 ### Reset the rate limit for an ID number
