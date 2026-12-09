@@ -10,9 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `EnhancedKycResult.id_fields` and `EnhancedKycResult.user_provided_info` are now typed (`EnhancedKycIdFields`, `EnhancedKycAddress` and `EnhancedKycUserProvidedInfo`), as in spec v3.1271.0. They were in `model_extra` before.
 - `JobStatus.created_at`, from the `created_at` field that `GET /v3/status/{job_id}` always returns: when the API generated the status response.
 - `services.id_status` takes an optional `sandbox_status` query parameter, for sandbox only. It fakes the provider's state: `online` (the default), `interruption`, `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a value not on that list.
-
 - `use_enrolled_image` on `documents.verify`, `documents.verify_enhanced` and `documents.verify_residency`, as on `biometric_kyc.verify`. With `use_enrolled_image=True` and the enrolled `user_id`, the grant is bound into the job's token and the document is compared against the user's enrolled selfie. No `selfie_image` is sent, and any `liveness_images` are checked against the enrolled selfie. A missing or empty `user_id` raises `ValidationError`.
 
 ### Changed

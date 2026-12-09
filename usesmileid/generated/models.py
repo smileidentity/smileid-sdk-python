@@ -1,8 +1,7 @@
 """Wire response models. Field names are verbatim snake_case.
 
 All models ignore unknown fields so that additive backend changes never break
-deserialization. ``EnhancedKycResult`` keeps them instead, because the spec
-leaves most of its fields untyped.
+deserialization. ``EnhancedKycResult`` keeps them in ``model_extra`` instead.
 """
 
 from __future__ import annotations
@@ -236,13 +235,70 @@ class BasicKycResult(_WireModel):
     response_timestamp: Optional[str] = None
 
 
+class EnhancedKycAddress(_WireModel):
+    """The ID authority's address split into parts; each part may be ``None``."""
+
+    address_line_1: Optional[str] = None
+    address_line_2: Optional[str] = None
+    locality: Optional[str] = None
+    sub_admin_area: Optional[str] = None
+    main_admin_area: Optional[str] = None
+    postal_code: Optional[str] = None
+    country: Optional[str] = None
+
+
+class EnhancedKycIdFields(_WireModel):
+    """What the ID authority returned for the ID. A field is ``None`` when it did not return it."""
+
+    first_name: Optional[str] = None
+    other_names: Optional[str] = None
+    last_name: Optional[str] = None
+    full_name: Optional[str] = None
+    id_number: Optional[str] = None
+    date_of_birth: Optional[str] = None
+    gender: Optional[str] = None
+    issuance_date: Optional[str] = None
+    is_deceased: Optional[bool] = None
+    expiration_date: Optional[str] = None
+    photo_url: Optional[str] = None
+    phone_number: Optional[str] = None
+    phone_number_2: Optional[str] = None
+    document_link: Optional[str] = None
+    address_unparsed: Optional[str] = None
+    secondary_id_number: Optional[str] = None
+    nationality: Optional[str] = None
+    country_of_birth: Optional[str] = None
+    place_of_birth: Optional[str] = None
+    place_of_issuance: Optional[str] = None
+    occupation: Optional[str] = None
+    email: Optional[str] = None
+    title: Optional[str] = None
+    date_of_death: Optional[str] = None
+    id_status: Optional[str] = None
+    region_of_origin: Optional[str] = None
+    local_area_of_origin: Optional[str] = None
+    marital_status: Optional[str] = None
+    address: Optional[EnhancedKycAddress] = None
+
+
+class EnhancedKycUserProvidedInfo(_WireModel):
+    """The identity details submitted with the request, echoed back."""
+
+    given_names: Optional[str] = None
+    last_name: Optional[str] = None
+    email: Optional[str] = None
+    phone_number: Optional[str] = None
+    id_number: Optional[str] = None
+
+
 class EnhancedKycResult(_WireModel):
     """Enhanced KYC result: the 200 body of POST /v3/enhanced_kyc/sync and the async callback.
 
     ``status`` is the outcome: ``clear``, ``attention``, ``block`` or ``error``,
     with ``reason`` saying why when it isn't ``clear``. The spec documents this
-    payload with the Enhanced KYC callback, so only its common fields are typed.
-    The ID authority's data and any other field are kept and can be read from
+    payload with the Enhanced KYC callback. ``id_fields`` holds what the ID
+    authority returned and ``user_provided_info`` the details submitted. Any
+    field the spec does not define is kept and can be read from
     ``model_extra``. On the sync response, ``job_id`` and ``user_id`` are the
     ``SmileID-Job-ID`` and ``User-ID`` response headers when present, and
     ``response_signature`` and ``response_timestamp`` are the
@@ -258,6 +314,8 @@ class EnhancedKycResult(_WireModel):
     completed_at: Optional[str] = None
     product: Optional[str] = None
     partner_params: Optional[Dict[str, Any]] = None
+    id_fields: Optional[EnhancedKycIdFields] = None
+    user_provided_info: Optional[EnhancedKycUserProvidedInfo] = None
     consent: Optional[Dict[str, Any]] = None
     antifraud: Optional[Dict[str, Any]] = None
     device_signals: Optional[Dict[str, Any]] = None
