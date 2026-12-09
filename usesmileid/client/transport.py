@@ -68,25 +68,45 @@ class Transport:
     # -- token -------------------------------------------------------------
 
     def _mint_token(
-        self, request: Request, *, timeout: Optional[float], use_enrolled_image: bool
+        self,
+        request: Request,
+        *,
+        timeout: Optional[float],
+        use_enrolled_image: bool,
+        allow_new_enroll: bool = False,
     ) -> str:
         """Mint a token bound to this one request's user, product and grant.
 
-        Tokens are never shared between requests: a grant authorises a
-        captureless job for one user, and must not reach any other call.
+        Tokens are never shared between requests: a grant authorises something
+        for one user (``use_enrolled_image``: a captureless job;
+        ``allow_new_enroll``: replacing their enrolled selfie), and must not
+        reach any other call. The API takes grants only from the token request
+        and discards them on the job itself. Each needs a user_id, and the API
+        refuses a token with both.
         """
         # A token bound to a product is accepted only on that product's endpoint;
         # operations without one mint a token with no claims.
         product = request.token_product
-        user_id = _job_user_id(request) if product is not None else None
-        if use_enrolled_image and user_id is None:
-            raise ValidationError("user_id is required when use_enrolled_image is true")
+        granted = [
+            name
+            for name, value in (
+                ("use_enrolled_image", use_enrolled_image),
+                ("allow_new_enroll", allow_new_enroll),
+            )
+            if value is True
+        ]
+        if len(granted) > 1:
+            raise ValidationError(f"{' and '.join(granted)} cannot both be true")
+        user_id = _job_user_id(request) if product is not None or granted else None
+        if granted and user_id is None:
+            raise ValidationError(f"user_id is required when {granted[0]} is true")
         token_request = operations.token(
             self._config.partner_id,
             self._config.api_key,
             user_id=user_id,
             product=product,
             use_enrolled_image=use_enrolled_image,
+            allow_new_enroll=allow_new_enroll,
         )
         response = self._send_with_retries(token_request, timeout=timeout)
         if not _succeeded(token_request, response):
@@ -109,15 +129,22 @@ class Transport:
         *,
         timeout: Optional[float] = None,
         use_enrolled_image: bool = False,
+        allow_new_enroll: bool = False,
     ) -> httpx.Response:
         """Execute a request, minting its token first when it is authenticated.
 
         ``use_enrolled_image`` grants the job's token a check against the
         user's enrolled selfie (biometric KYC and the document verification
-        products); it is never sent in the job body.
+        products); ``allow_new_enroll`` lets a passing job replace an enrolled
+        user's selfie. Both are token grants and are never sent in the job body.
         """
         token = (
-            self._mint_token(request, timeout=timeout, use_enrolled_image=use_enrolled_image)
+            self._mint_token(
+                request,
+                timeout=timeout,
+                use_enrolled_image=use_enrolled_image,
+                allow_new_enroll=allow_new_enroll,
+            )
             if request.authenticated
             else None
         )
@@ -252,7 +279,7 @@ def _succeeded(request: Request, response: httpx.Response) -> bool:
 def _job_user_id(request: Request) -> Optional[str]:
     """The user a job names, from its User-ID header or its body.
 
-    The API trims the header but not the token's ``user_id`` claim, so a
+    The API trims the legacy header but not the token's ``user_id`` claim, so a
     padded id would mint a token for a different user than the job names.
     """
     user_id = request.user_id_header
