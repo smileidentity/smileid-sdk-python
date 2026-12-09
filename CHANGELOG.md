@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [13.6.0] - 2026-12-09
+
 ### Added
 
 - `EnhancedKycResult.id_fields` and `EnhancedKycResult.user_provided_info` are now typed (`EnhancedKycIdFields`, `EnhancedKycAddress` and `EnhancedKycUserProvidedInfo`), as in spec v3.1271.0. They were in `model_extra` before.
@@ -119,7 +121,8 @@ First public release of the Smile ID Python server SDK.
   error the API returns.
 - Automatic token management and retries for idempotent operations.
 
-[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.5.0...HEAD
+[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.6.0...HEAD
+[13.6.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.5.0...v13.6.0
 [13.5.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.2.0...v13.3.0
