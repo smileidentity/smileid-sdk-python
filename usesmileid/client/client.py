@@ -86,6 +86,7 @@ class EnhancedKycResource(_Resource):
         operator: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
@@ -101,6 +102,7 @@ class EnhancedKycResource(_Resource):
             operator=operator,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(request, timeout=timeout)
@@ -119,6 +121,7 @@ class EnhancedKycResource(_Resource):
         operator: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> EnhancedKycResult:
@@ -148,6 +151,7 @@ class EnhancedKycResource(_Resource):
             operator=operator,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(request, timeout=timeout)
@@ -195,6 +199,7 @@ class BasicKycResource(_Resource):
         operator: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/basic_kyc. The result arrives on the callback URL."""
@@ -209,6 +214,7 @@ class BasicKycResource(_Resource):
             operator=operator,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return AcceptedResponse.model_validate(parse_success_json(response))
@@ -226,6 +232,7 @@ class BasicKycResource(_Resource):
         operator: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> BasicKycResult:
         """POST /v3/basic_kyc/sync. Returns the result inline.
@@ -252,6 +259,7 @@ class BasicKycResource(_Resource):
             operator=operator,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return _sync_result(BasicKycResult, response)
@@ -273,6 +281,7 @@ class DocumentsResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
@@ -297,6 +306,7 @@ class DocumentsResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(
@@ -319,6 +329,7 @@ class DocumentsResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
@@ -345,6 +356,7 @@ class DocumentsResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(
@@ -369,6 +381,7 @@ class DocumentsResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
@@ -400,6 +413,7 @@ class DocumentsResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(
@@ -424,6 +438,7 @@ class BiometricKycResource(_Resource):
         sandbox_result: Optional[float] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
@@ -451,6 +466,7 @@ class BiometricKycResource(_Resource):
             sandbox_result=sandbox_result,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(
@@ -472,6 +488,7 @@ class BiometricResource(_Resource):
         sandbox_result: Optional[float] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         user_id: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
@@ -491,6 +508,7 @@ class BiometricResource(_Resource):
             sandbox_result=sandbox_result,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             user_id=user_id,
         )
         response = self._transport.send(
@@ -510,6 +528,7 @@ class BiometricResource(_Resource):
         sandbox_result: Optional[float] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/authentication. user_id in body."""
@@ -525,6 +544,7 @@ class BiometricResource(_Resource):
             sandbox_result=sandbox_result,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return AcceptedResponse.model_validate(parse_success_json(response))
@@ -544,6 +564,7 @@ class BiometricResource(_Resource):
         sandbox_result: Optional[float] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/compare.
@@ -564,6 +585,7 @@ class BiometricResource(_Resource):
             sandbox_result=sandbox_result,
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(
             request, timeout=timeout, allow_new_enroll=allow_new_enroll is True
@@ -589,6 +611,7 @@ class AmlResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/aml. The result arrives on the callback URL."""
@@ -605,6 +628,7 @@ class AmlResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return AcceptedResponse.model_validate(parse_success_json(response))
@@ -624,6 +648,7 @@ class AmlResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         idempotency_key: Optional[str] = None,
         timeout: Optional[float] = None,
     ) -> OneTimeAmlResult:
@@ -658,6 +683,7 @@ class AmlResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
             idempotency_key=idempotency_key,
         )
         response = self._transport.send(request, timeout=timeout)
@@ -678,6 +704,7 @@ class AmlResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/aml/monitoring. Enrols the entity for ongoing monitoring."""
@@ -694,6 +721,7 @@ class AmlResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return AcceptedResponse.model_validate(parse_success_json(response))
@@ -734,6 +762,7 @@ class AddressResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/address. The result arrives on the callback URL.
@@ -755,6 +784,7 @@ class AddressResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return AcceptedResponse.model_validate(parse_success_json(response))
@@ -776,6 +806,7 @@ class PhoneResource(_Resource):
         callback_url: Optional[str] = None,
         partner_params: Optional[dict] = None,
         metadata: Optional[list] = None,
+        device_details: Optional[list] = None,
         timeout: Optional[float] = None,
     ) -> AcceptedResponse:
         """POST /v3/phone. The result arrives on the callback URL.
@@ -794,6 +825,7 @@ class PhoneResource(_Resource):
             callback_url=self._callback(callback_url),
             partner_params=partner_params,
             metadata=metadata,
+            device_details=device_details,
         )
         response = self._transport.send(request, timeout=timeout)
         return AcceptedResponse.model_validate(parse_success_json(response))
