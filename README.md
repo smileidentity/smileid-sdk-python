@@ -68,6 +68,22 @@ Callback URLs must also be `https`. The SDK validates `default_callback_url` whe
 | `max_retries` | 2 | Retries for idempotent operations only (see Retries below) |
 | `http_client` | SDK default | Inject your own `httpx.Client` for testing or proxies |
 
+### Device details
+
+When you call the API from your own server, pass the end user's IP address as `device_details` on any method that creates a job. Take the address from the end user's connection to your server, not from a value their app sends. Send either `device_details` or `metadata`, not both.
+
+```python
+client.phone.verify(
+    country="NG",
+    phone_number="+2348012345678",
+    user_details=user_details,
+    consent=consent,
+    device_details=[{"name": "ip", "value": "102.89.1.10"}],
+)
+```
+
+The sync results return it in `result.device_signals["device_details"]`.
+
 ### Binary inputs
 
 Every image parameter (`selfie_image`, `liveness_images`, `document`, `document_back`, `comparison_image`) accepts a file path (`str` or `os.PathLike`), raw `bytes`, or an open file object.
