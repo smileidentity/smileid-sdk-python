@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [13.7.0] - 2026-12-18
+
+### Added
+
+- Every method that creates a job takes an optional `device_details` list, as in spec v3.1287.0: `enhanced_kyc.verify`, `enhanced_kyc.verify_sync`, `basic_kyc.verify`, `basic_kyc.verify_sync`, `documents.verify`, `documents.verify_enhanced`, `documents.verify_residency`, `biometric_kyc.verify`, `biometric.enroll`, `biometric.authenticate`, `biometric.compare`, `aml.screen`, `aml.screen_sync`, `aml.monitor`, `address.verify` and `phone.verify`. Send `[{"name": "ip", "value": "<end user's IP>"}]` when you call the API from your own server. It is sent as one JSON part. The API returns the address in `device_signals["device_details"]` on the sync results.
+
 ## [13.6.0] - 2026-12-09
 
 ### Added
@@ -121,7 +127,8 @@ First public release of the Smile ID Python server SDK.
   error the API returns.
 - Automatic token management and retries for idempotent operations.
 
-[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.6.0...HEAD
+[Unreleased]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.7.0...HEAD
+[13.7.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.6.0...v13.7.0
 [13.6.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.5.0...v13.6.0
 [13.5.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-python/compare/v13.3.0...v13.4.0
