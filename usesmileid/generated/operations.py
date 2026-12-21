@@ -113,6 +113,7 @@ def _enhanced_kyc_request(
     operator: Optional[str],
     partner_params: Optional[dict],
     metadata: Optional[list],
+    device_details: Optional[list],
     user_id: Optional[str],
 ) -> Request:
     req = Request(
@@ -134,6 +135,7 @@ def _enhanced_kyc_request(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -149,6 +151,7 @@ def enhanced_kyc(
     operator: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/enhanced_kyc. No Partner-ID header; user_id in BODY."""
@@ -164,6 +167,7 @@ def enhanced_kyc(
         operator=operator,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
         user_id=user_id,
     )
 
@@ -180,6 +184,7 @@ def enhanced_kyc_sync(
     operator: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/enhanced_kyc/sync. 200 carries the result; never retried."""
@@ -195,6 +200,7 @@ def enhanced_kyc_sync(
         operator=operator,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
         user_id=user_id,
     )
 
@@ -212,6 +218,7 @@ def _basic_kyc_request(
     operator: Optional[str],
     partner_params: Optional[dict],
     metadata: Optional[list],
+    device_details: Optional[list],
 ) -> Request:
     req = Request(
         method="POST",
@@ -231,6 +238,7 @@ def _basic_kyc_request(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -246,6 +254,7 @@ def basic_kyc(
     operator: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/basic_kyc. No Partner-ID or User-ID header."""
     return _basic_kyc_request(
@@ -260,6 +269,7 @@ def basic_kyc(
         operator=operator,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
     )
 
 
@@ -275,6 +285,7 @@ def basic_kyc_sync(
     operator: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/basic_kyc/sync. 200 carries the result; never retried."""
     return _basic_kyc_request(
@@ -289,6 +300,7 @@ def basic_kyc_sync(
         operator=operator,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
     )
 
 
@@ -305,6 +317,7 @@ def document_verification(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/document_verification. user_id in BODY."""
@@ -328,6 +341,7 @@ def document_verification(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -344,6 +358,7 @@ def enhanced_document_verification(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/enhanced_document_verification. id_type required."""
@@ -359,6 +374,7 @@ def enhanced_document_verification(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
         user_id=user_id,
     )
     req.path = "/v3/enhanced_document_verification"
@@ -380,6 +396,7 @@ def residency_document_verification(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/residency_document_verification. id_type must be PASSPORT; visa required."""
@@ -395,6 +412,7 @@ def residency_document_verification(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
         user_id=user_id,
     )
     req.path = "/v3/residency_document_verification"
@@ -416,6 +434,7 @@ def biometric_kyc(
     sandbox_result: Optional[float] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/biometric_kyc. user_id in BODY."""
@@ -439,6 +458,7 @@ def biometric_kyc(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -453,6 +473,7 @@ def registration(
     sandbox_result: Optional[float] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     user_id: Optional[str] = None,
 ) -> Request:
     """POST /v3/registration. user_id in BODY.
@@ -477,6 +498,7 @@ def registration(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -491,6 +513,7 @@ def authentication(
     sandbox_result: Optional[float] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/authentication. user_id in BODY (required)."""
     req = Request(
@@ -510,6 +533,7 @@ def authentication(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -527,6 +551,7 @@ def compare(
     sandbox_result: Optional[float] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/compare. user_id optional in BODY.
 
@@ -552,6 +577,7 @@ def compare(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -696,6 +722,7 @@ def _aml_request(
     callback_url: Optional[str],
     partner_params: Optional[dict],
     metadata: Optional[list],
+    device_details: Optional[list],
     extra_headers: Optional[Dict[str, str]] = None,
     idempotent: bool = False,
 ) -> Request:
@@ -720,6 +747,7 @@ def _aml_request(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -737,6 +765,7 @@ def one_time_aml(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/aml. countries and aliases are JSON-encoded parts; user_id in BODY."""
     return _aml_request(
@@ -754,6 +783,7 @@ def one_time_aml(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
     )
 
 
@@ -771,6 +801,7 @@ def one_time_aml_sync(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
     idempotency_key: Optional[str] = None,
 ) -> Request:
     """POST /v3/aml/sync. 200 carries the result. A key makes a retry safe."""
@@ -789,6 +820,7 @@ def one_time_aml_sync(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
         extra_headers=(
             {"SmileID-Idempotency-Key": idempotency_key} if idempotency_key else {}
         ),
@@ -810,6 +842,7 @@ def aml_monitoring(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/aml/monitoring. full_name optional when search_existing_user."""
     return _aml_request(
@@ -827,6 +860,7 @@ def aml_monitoring(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
     )
 
 
@@ -867,6 +901,7 @@ def _identity_check_request(
     callback_url: Optional[str],
     partner_params: Optional[dict],
     metadata: Optional[list],
+    device_details: Optional[list],
 ) -> Request:
     req = Request(
         method="POST",
@@ -882,6 +917,7 @@ def _identity_check_request(
     _add_json(req, "consent", consent)
     _add_json(req, "partner_params", partner_params)
     _add_json(req, "metadata", metadata)
+    _add_json(req, "device_details", device_details)
     return req
 
 
@@ -899,6 +935,7 @@ def address_verification(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/address. user_id in BODY (optional)."""
     req = _identity_check_request(
@@ -910,6 +947,7 @@ def address_verification(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
     )
     _add_scalar(req, "address", address)
     _add_scalar(req, "country", country)
@@ -932,6 +970,7 @@ def phone_verification(
     callback_url: Optional[str] = None,
     partner_params: Optional[dict] = None,
     metadata: Optional[list] = None,
+    device_details: Optional[list] = None,
 ) -> Request:
     """POST /v3/phone. user_id in BODY (optional)."""
     req = _identity_check_request(
@@ -943,6 +982,7 @@ def phone_verification(
         callback_url=callback_url,
         partner_params=partner_params,
         metadata=metadata,
+        device_details=device_details,
     )
     _add_scalar(req, "country", country)
     _add_scalar(req, "phone_number", phone_number)
